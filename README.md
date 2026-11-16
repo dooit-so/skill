@@ -2,7 +2,7 @@
 
 An [agent skill](https://code.claude.com/docs/en/skills) that teaches Claude to
 run your [Dooit](https://dooit.so) task board — plan your day, capture and
-schedule tasks, work a weekly review, and track weekly/monthly/yearly goals.
+schedule tasks, and work a weekly review.
 
 It works through Dooit's remote MCP server, so it reads and writes your real
 board, in your own timezone, with your own permissions.
@@ -22,8 +22,8 @@ claude mcp add --transport http dooit https://app.dooit.so/mcp
 Other clients (Claude Desktop, claude.ai, ChatGPT, Cursor) take the same URL as
 a custom connector. Sign-in is OAuth — there is no API key to copy.
 
-You need a [Dooit account](https://app.dooit.so). Reads work on any account;
-writing to your board requires an active subscription.
+You need a [Dooit](https://app.dooit.so) Premium account ($5/month or
+$50/year): the MCP connection is a Premium feature, for reads and writes alike.
 
 ## What it adds
 
