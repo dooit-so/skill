@@ -58,9 +58,8 @@ never from UTC. Getting this wrong silently files work on the wrong day.
 ## Statuses and dates
 
 `get_board` gives each status a `type`: `"todo"` (the default), `"custom"`
-(one of the user's own), `"scheduled"` or `"done"`, and `inFocus`, whether the
-app's Focus mode shows it. Read the names – they say how the user works. A
-status kept out of Focus (a Someday, say) holds work put away on purpose.
+(one of the user's own), `"scheduled"` or `"done"`. Read the names – they say
+how the user works. A status like a Someday holds work put away on purpose.
 
 - **Scheduled is set by a date, never by hand.** A date after today files an
   open task there. On its day it moves to the status `whenDue` names (Todo
@@ -78,10 +77,10 @@ status kept out of Focus (a Someday, say) holds work put away on purpose.
 list: everything dated today or earlier), `upcoming` (the next 7 days) and
 `unscheduled` (every open task with no date, in status order). Don't
 reconstruct this from several `list_tasks` calls; it is cheaper and it is the
-shape the user thinks in. Like the app's All page, it leaves out the tasks of
-projects marked complete; `list_tasks` with that `projectId` still reaches
-them. An unscheduled task in a status out of Focus is put away – don't pull it
-into a day unless the user asks.
+shape the user thinks in. Like the app's All filter, it leaves out the tasks
+of projects marked complete; `list_tasks` with that `projectId` still reaches
+them. An unscheduled task in a status the user keeps for later (a Someday,
+say) is put away – don't pull it into a day unless the user asks.
 
 **"Show me X"** — `list_tasks` filters by project (`projectId`, or `noProject`
 for loose tasks), status (`statusId`), completion (`done`), archive
@@ -101,8 +100,7 @@ Worth knowing:
   Scheduled; when that date arrives it moves to the `whenDue` status. Don't
   also pass a status to mimic that – the date does it.
 - **"Someday" is a status, if the user has one.** For work put away for
-  sometime, use the status they keep for it (often out of Focus) and no
-  `schedule`. If they have none, Todo with no date is the honest place; don't
+  sometime, use the status they keep for it and no `schedule`. If they have none, Todo with no date is the honest place; don't
   invent a status name.
 - **Recurring rules are structured, and carry their own prose.** Pass
   `schedule: { type: "recurring", recurringRule: { granularity, interval,
@@ -132,8 +130,8 @@ after today with `update_task` instead.
 **"Put it first / move it up / order my day"** — a task has a place in two
 orders, so first work out which one the user means:
 
-- **`columnPosition`** — its place within its status, as the user's Plan
-  view stacks them. Read it with `list_tasks` + `statusId`.
+- **`columnPosition`** — its place within its status, as the user's board
+  lists them. Read it with `list_tasks` + `statusId`.
 - **`dayPosition`** — its day: today's list (everything due today or earlier),
   or that day's list for a later date. Read it with `list_tasks` +
   `day`. Open, dated tasks only.
@@ -191,8 +189,8 @@ buckets, not milestones — one per ongoing area of work, not one per deliverabl
 ## Named plays
 
 - **"Plan my day"** — `get_agenda`, then propose a shortlist: today's list
-  first, then a couple of unscheduled items worth pulling in, from statuses in
-  Focus rather than ones put away. Schedule only what the user agrees to, then
+  first, then a couple of unscheduled items worth pulling in, from statuses the
+  user works from rather than ones put away. Schedule only what the user agrees to, then
   — if they want an order — set it with one `move_tasks` call
   (`dayPosition: "top"`).
 - **"Clear my day"** — pull today's open tasks, then `update_task` to push what
