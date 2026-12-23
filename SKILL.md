@@ -14,19 +14,19 @@ Dooit is a minimal, keyboard-first personal task manager made of **lists**
 and **Today**. That is the whole model: there are no statuses, no saved
 filters, no kanban columns and no goals.
 
-- **Every task is in one list.** Each account has an **Inbox**: it comes
-  first, can't be deleted or completed, and is where a task goes when no list
-  is named. The user's other lists follow in their sidebar order. Each list
-  has its own order.
+- **A task is in one list, or in none.** The user's lists have a sidebar
+  order, and each list has its own order.
+- **All** shows every task, with a list or without, in one order. A list
+  shows its part of it.
 - **A task may have a date** (and a repeat). That's all a date does: it
   doesn't move the task out of its list.
 - **Today** shows every task dated today or earlier, from every list, in an
   order of its own that the user sets. A task the user dates today joins the
   end of it.
 - **Nothing is ever overdue.** An open task dated before today stays on Today.
-- **Done tasks stay put, crossed off, until the user's next day**, then leave
-  the board. A repeating task ticked off is done for today; the next day it
-  comes back open, dated its next occurrence.
+- **Done tasks leave the app's lists at once.** `list_tasks` still returns the
+  ones ticked off today. A repeating task ticked off is done for today; the
+  next day it comes back open, dated its next occurrence.
 
 The tools call lists "projects" in their names and ids (`list_projects`,
 `projectId`) – it's the same thing.
@@ -53,8 +53,7 @@ app – ask them to open app.dooit.so once, then retry.
 ## The two rules that prevent most mistakes
 
 **1. Call `list_projects` first, every conversation.** It returns today's date
-in the user's timezone and their lists, the Inbox first (`inbox: true`), with
-the ids writes need. Ids are account-scoped and unguessable. Never invent one,
+in the user's timezone and their lists, with the ids writes need. Ids are account-scoped and unguessable. Never invent one,
 and never reuse one you remember from an earlier session.
 
 **2. Dates are the user's, not yours.** Everything is ISO `YYYY-MM-DD`
@@ -64,8 +63,8 @@ Getting this wrong silently files work on the wrong day.
 
 ## The jobs and their tools
 
-Every task comes back as a terse row: `id`, `name`, `list` (`{ id, name }`),
-`date` (`null` when it has none), `repeats` (the rule in words), `done`, and
+Every task comes back as a terse row: `id`, `name`, `list` (`{ id, name }`,
+or `null` for no list), `date` (`null` when it has none), `repeats` (the rule in words), `done`, and
 `doneOn` once it's ticked off.
 
 **"What's on my plate?"** – `list_tasks` with `list: "today"`. It returns
@@ -73,18 +72,19 @@ Today in its order: the open tasks and the ones ticked off today
 (`done: true`). Pass `done: false` for the open ones only.
 
 **"Show me X"** – `list_tasks` with `list` set to a list id gives that list in
-its order, as the app shows it. Leave `list` out for every list, in sidebar
-order. `done: true` gives ticked-off tasks instead – earlier days' too, latest
+its order, as the app shows it, and `list: "all"` every task as the app's All
+does. Leave `list` out for every task grouped by list: the ones without one,
+then each list in sidebar order, completed ones too. `done: true` gives ticked-off tasks instead – earlier days' too, latest
 first. `dateFrom` / `dateTo` keep the tasks dated in a range ("this week").
 Reach for `get_task` when the user asks about one task's detail.
 
 **"Add this"** – `create_task` with `name`, and optionally `description`,
-`projectId`, `date`, `repeat` and a `position`. Defaults are the Inbox, no
-date, at the bottom of the list. Worth knowing:
+`projectId`, `date`, `repeat` and a `position`. Defaults are no list, no
+date, at the bottom. Worth knowing:
 
-- **No date is an honest answer.** Work for sometime goes in its list with no
+- **No date is an honest answer.** Work for sometime has no
   date. Don't invent a date to make a task look planned.
-- **Ask which list before guessing** when it isn't obvious; the Inbox is the
+- **Ask which list before guessing** when it isn't obvious; no list is the
   right answer when the user doesn't care.
 - **Repeats are structured, and carry their own prose.** Pass `repeat: {
   rule: { granularity, interval, anchor, … }, text: "Every Monday" }`. `text`
@@ -108,7 +108,7 @@ moves just its next occurrence and keeps the rule; `repeat: null` makes it a
 one-off, and `date: null` clears both.
 
 **"Move it to Work"** – `update_task` with `projectId` puts it at the end of
-that list; `projectId: null` sends it to the Inbox. Its date doesn't change.
+that list; `projectId: null` takes it out of its list. Its date doesn't change.
 
 **"Put it first / order this list / put X after Y"** – `position`, on
 `create_task`, `update_task` and `move_tasks`. It orders lists, never Today,
@@ -117,7 +117,7 @@ and never changes a date:
 - `"top"` or `"bottom"` – an end of the task's own list.
 - `{ aboveTaskId }` / `{ belowTaskId }` – next to another task, with an id from
   a read. That also moves the task into the neighbour's list, the same as
-  dragging it there.
+  dragging it there. Next to a task without a list, it leaves its own.
 
 To set a whole order – "Work: A, then B, then C" – use `move_tasks` with the
 ids in that order and one `position` for the block: `"top"` when they're all
@@ -138,8 +138,8 @@ second, and that gate exists so you ask a human, not so you retry.
 
 **"Organize this"** – `create_project` makes a list (emoji defaults to 📁),
 and `update_project` changes its name, emoji, description or done state.
-Completing a list never hides its tasks. The Inbox can't be completed. Lists
-are areas, not milestones – one per ongoing area of life or work.
+Completing a list keeps its tasks: they stay in it, off All and Today until
+it's open again. Lists are areas, not milestones – one per ongoing area of life or work.
 
 ## Operating doctrine
 
@@ -177,8 +177,8 @@ are areas, not milestones – one per ongoing area of life or work.
   week.
 - **"Capture this"** – from a conversation, a doc or a meeting: one
   `create_task` per real commitment, with the context in `description` so the
-  task still makes sense in a week. No date unless one was said; the Inbox
-  unless the list is clear.
+  task still makes sense in a week. No date unless one was said; no list
+  unless it's clear.
 
 ## Failure modes
 
