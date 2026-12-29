@@ -18,9 +18,9 @@ filters, no kanban columns and no goals.
   user's lists have a sidebar order, and each list has its own order.
 - **A task may have a date** (and a repeat). That's all a date does: it
   doesn't move the task out of its list.
-- **Today** shows every task dated today or earlier, from every list, in an
-  order of its own that the user sets. A task the user dates today joins the
-  end of it.
+- **Today** shows every task dated today or earlier, from every list, in the
+  order the user sets. A list shows its tasks on Today first, and they stand in
+  the same order in both. A task the user dates today joins the end of Today.
 - **Nothing is ever overdue.** An open task dated before today stays on Today.
 - **Done tasks leave the app's lists at once.** `list_tasks` still returns the
   ones ticked off today. A repeating task ticked off is done for today; the
@@ -127,19 +127,24 @@ one-off, and `date: null` clears both.
 that list. Its date doesn't change.
 
 **"Put it first / order this list / put X after Y"** – `position`, on
-`create_task`, `update_task` and `move_tasks`. It orders lists, never Today,
-and never changes a date:
+`create_task`, `update_task` and `move_tasks`. It never changes a date, so a
+task stays on its side of its list: with the ones on Today, or with the rest.
 
 - `"top"` or `"bottom"` – an end of the task's own list.
 - `{ aboveTaskId }` / `{ belowTaskId }` – next to another task, with an id from
   a read. That also moves the task into the neighbour's list, the same as
   dragging it there.
 
+A list's tasks on Today have one order, in the list and on Today. Placing one
+moves it in both, beside the same neighbour; other lists' tasks on Today keep
+their places.
+
 To set a whole order – "Work: A, then B, then C" – use `move_tasks` with the
 ids in that order and one `position` for the block: `"top"` when they're all
 in one list already, or next to a task to gather them into its list. It is all
-or nothing and counts as one write. Today's order is the user's own – the
-tools can't change it, so if they ask, say so.
+or nothing and counts as one write. On Today, a task goes
+next to one of another list only by joining that list – if the user wants that
+order without it, say they can drag it there in the app.
 
 **"Done"** – `set_task_done` with `done: true` (or `false` to reopen). For an
 ordinary task it's idempotent, so a double call is harmless. A repeating task
