@@ -30,7 +30,8 @@ $50/year): the MCP connection is a Premium feature, for reads and writes alike.
 The MCP server is the hands; this skill is the manual. It carries the things a
 tool description can't: call `list_projects` before anything else and never
 invent an id, derive dates from the user's timezone rather than your own, leave
-a task undated rather than invent a date, archive instead of delete, and the
+a task undated rather than invent a date, add a whole brain dump in one call,
+archive instead of delete, and the
 named plays – *plan my day*, *plan my week*, *clear my day*, *weekly review*,
 *capture this*.
 
