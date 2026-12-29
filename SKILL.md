@@ -14,10 +14,8 @@ Dooit is a minimal, keyboard-first personal task manager made of **lists**
 and **Today**. That is the whole model: there are no statuses, no saved
 filters, no kanban columns and no goals.
 
-- **A task is in one list, or in none.** The user's lists have a sidebar
-  order, and each list has its own order.
-- **All** shows every task, with a list or without, in one order. A list
-  shows its part of it.
+- **Every task is in one list**, and there is always at least one list. The
+  user's lists have a sidebar order, and each list has its own order.
 - **A task may have a date** (and a repeat). That's all a date does: it
   doesn't move the task out of its list.
 - **Today** shows every task dated today or earlier, from every list, in an
@@ -50,6 +48,9 @@ OAuth sign-in, no API keys. If a tool answers that no Dooit account exists for
 this login, the user authenticated with an identity that has never opened the
 app – ask them to open app.dooit.so once, then retry.
 
+The tools are listed before the sign-in; the first one that runs asks for it.
+In Claude Code the user signs in under `/mcp`.
+
 ## The two rules that prevent most mistakes
 
 **1. Call `list_projects` first, every conversation.** It returns today's date
@@ -63,29 +64,38 @@ Getting this wrong silently files work on the wrong day.
 
 ## The jobs and their tools
 
-Every task comes back as a terse row: `id`, `name`, `list` (`{ id, name }`,
-or `null` for no list), `date` (`null` when it has none), `repeats` (the rule in words), `done`, and
-`doneOn` once it's ticked off.
+Every task comes back as a terse row: `id`, `name`, `list` (`{ id, name }`),
+`date` (`null` when it has none), `repeats` (the rule in words), `done`, and
+`doneOn` once it's ticked off. An answer's text is one sentence and a table of
+these rows, with each list's id under it; `structuredContent` holds the same as
+JSON.
 
 **"What's on my plate?"** – `list_tasks` with `list: "today"`. It returns
 Today in its order: the open tasks and the ones ticked off today
 (`done: true`). Pass `done: false` for the open ones only.
 
 **"Show me X"** – `list_tasks` with `list` set to a list id gives that list in
-its order, as the app shows it, and `list: "all"` every task as the app's All
-does. Leave `list` out for every task grouped by list: the ones without one,
-then each list in sidebar order, completed ones too. `done: true` gives ticked-off tasks instead – earlier days' too, latest
-first. `dateFrom` / `dateTo` keep the tasks dated in a range ("this week").
+its order, as the app shows it, and `list: "all"` every task in the open lists
+together. Leave `list` out for every task grouped by list, in sidebar order,
+completed lists too. `done: true` gives ticked-off tasks instead – earlier days' too, latest
+first. `dateFrom` / `dateTo` keep the tasks dated in a range ("this week"). A
+long answer stops early and gives `nextOffset`: pass it as `offset` to read on.
 Reach for `get_task` when the user asks about one task's detail.
 
+**"Find the one about the plumber"** – `search_tasks` with `query`: tasks that
+hold every word in their title or description, in any order. Open ones only;
+the answer says how many ticked-off and archived ones match too, and
+`includeDone` / `includeArchived` bring them. `list` keeps it to one list. Use
+fewer words when nothing matches.
+
 **"Add this"** – `create_task` with `name`, and optionally `description`,
-`projectId`, `date`, `repeat` and a `position`. Defaults are no list, no
-date, at the bottom. Worth knowing:
+`projectId`, `date`, `repeat` and a `position`. Defaults are the first
+open list in the sidebar, no date, at the bottom. Worth knowing:
 
 - **No date is an honest answer.** Work for sometime has no
   date. Don't invent a date to make a task look planned.
-- **Ask which list before guessing** when it isn't obvious; no list is the
-  right answer when the user doesn't care.
+- **Ask which list before guessing** when it isn't obvious; leave `projectId` out
+  when the user doesn't care, and it goes in their first list.
 - **Repeats are structured, and carry their own prose.** Pass `repeat: {
   rule: { granularity, interval, anchor, … }, text: "Every Monday" }`. `text`
   is what the user reads on the task, so write it the way they said it. A
@@ -101,6 +111,12 @@ date, at the bottom. Worth knowing:
   `update_task` replaces the whole text, so carry every file link from
   `get_task` over as it is, or that file leaves the task.
 
+**"Add all of these"** – `create_tasks` with up to 100 `tasks`, each with its
+own `name`, `description`, `projectId`, `date` and `repeat`. They keep the
+order you give them, at the end of their lists. All or none: if one can't be
+made, nothing is, and the error names every task with a problem – fix those and
+send the whole call again.
+
 **"Put it on today / take it off today / move it to Friday"** – `update_task`
 with `date`: `"today"` puts it on Today, an ISO date moves it to that day, and
 `null` takes the date off (and the task off Today). On a repeating task a date
@@ -108,7 +124,7 @@ moves just its next occurrence and keeps the rule; `repeat: null` makes it a
 one-off, and `date: null` clears both.
 
 **"Move it to Work"** – `update_task` with `projectId` puts it at the end of
-that list; `projectId: null` takes it out of its list. Its date doesn't change.
+that list. Its date doesn't change.
 
 **"Put it first / order this list / put X after Y"** – `position`, on
 `create_task`, `update_task` and `move_tasks`. It orders lists, never Today,
@@ -117,7 +133,7 @@ and never changes a date:
 - `"top"` or `"bottom"` – an end of the task's own list.
 - `{ aboveTaskId }` / `{ belowTaskId }` – next to another task, with an id from
   a read. That also moves the task into the neighbour's list, the same as
-  dragging it there. Next to a task without a list, it leaves its own.
+  dragging it there.
 
 To set a whole order – "Work: A, then B, then C" – use `move_tasks` with the
 ids in that order and one `position` for the block: `"top"` when they're all
@@ -136,21 +152,25 @@ days. Reach for `delete_task` only when the user has explicitly said
 permanent; it refuses the first call and requires `confirm: true` on the
 second, and that gate exists so you ask a human, not so you retry.
 
-**"Organize this"** – `create_project` makes a list (emoji defaults to 📁),
-and `update_project` changes its name, emoji, description or done state.
-Completing a list keeps its tasks: they stay in it, off All and Today until
-it's open again. Lists are areas, not milestones – one per ongoing area of life or work.
+**"Organize this"** – `create_project` makes a list, and `update_project`
+changes its name, mark, description or done state. A list's mark is a `color`
+(red, orange, yellow, green, blue, indigo, purple, pink, grey) or an `emoji`,
+never both; a new list given neither gets a color no other list has.
+Completing a list keeps its tasks: they stay in it, off Today until it's open
+again. The last open list can't be completed: there is always at least one.
+Lists are areas, not milestones – one per ongoing area of life or work.
 
 ## Operating doctrine
 
 1. **Reads are cheap – use them.** Read the lists before you plan, and re-read
    after a batch of writes rather than assuming your model of them is still
    right. Reads aren't rate limited.
-2. **Batch thoughtfully, not blindly.** Writes are capped at 30/minute per
-   account. That's plenty for a person planning a week with you, and not enough
-   to import a backlog – if the user wants a bulk import, tell them so rather
-   than half-finishing one.
-3. **Don't reorganize unasked.** Renaming lists, re-emojiing, bulk-dating
+2. **Many at once is one call.** Writes are capped at 30 calls a minute per
+   account, and `create_tasks` and `move_tasks` count as one each. New tasks
+   made with `create_tasks` have an allowance of their own: 200 at once, then 50
+   a minute. For a bigger import, say how long it takes and keep going at that
+   pace.
+3. **Don't reorganize unasked.** Renaming or recoloring lists, bulk-dating
    tasks, or archiving "stale" ones are the kinds of tidy-up that feel helpful
    and read as vandalism on someone's personal system. Propose; don't perform.
 4. **Say what you did.** After a batch, name the tasks you touched. The app is
@@ -176,9 +196,9 @@ it's open again. Lists are areas, not milestones – one per ongoing area of lif
   coming, and the lists for what didn't move. Then help the user plan next
   week.
 - **"Capture this"** – from a conversation, a doc or a meeting: one
-  `create_task` per real commitment, with the context in `description` so the
-  task still makes sense in a week. No date unless one was said; no list
-  unless it's clear.
+  `create_tasks` call with one task per real commitment, with the context in `description` so the
+  task still makes sense in a week. No date unless one was said; leave
+  the list out unless it's clear.
 
 ## Failure modes
 
