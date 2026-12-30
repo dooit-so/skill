@@ -158,11 +158,15 @@ permanent; it refuses the first call and requires `confirm: true` on the
 second, and that gate exists so you ask a human, not so you retry.
 
 **"Organize this"** – `create_project` makes a list, and `update_project`
-changes its name, mark, description or done state. A list's mark is a `color`
+changes its name, mark or description. A list's mark is a `color`
 (red, orange, yellow, green, blue, indigo, purple, pink, grey) or an `emoji`,
 never both; a new list given neither gets a color no other list has.
-Completing a list keeps its tasks: they stay in it, off Today until it's open
-again. The last open list can't be completed: there is always at least one.
+Lists can't be completed any more: `done: true` is refused. One completed
+earlier counts as removed: it still reads as completed, its tasks off Today and
+nothing new goes in it, and it's deleted with them once its 30 days are over.
+`done: false` opens it again before that. Removing a list, or restoring a removed one, is something only the
+user can do, in the app: it goes with its tasks, stays under Removed lists in
+the account menu for 30 days, and is then deleted for good.
 Lists are areas, not milestones – one per ongoing area of life or work.
 
 ## Operating doctrine
